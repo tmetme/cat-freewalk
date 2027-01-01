@@ -1,5 +1,9 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
+#[cfg(target_os = "macos")]
+mod bubble;
+mod bridge;
+mod companion;
 mod config;
 mod desktop;
 mod platform;

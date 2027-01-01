@@ -28,6 +28,21 @@ pub(super) enum Frame {
     },
 }
 
+impl Frame {
+    /// Height of the silhouette's top edge above the ground anchor, in logical
+    /// points at cat scale 1.0, taken from the pixels actually rendered this
+    /// frame. `None` for skins that are not the built-in rig.
+    pub(super) fn head_top(&self) -> Option<f32> {
+        match *self {
+            Frame::Rig { first, .. } => {
+                let texel = RIG_LOGICAL_SIZE / RIG_TEX_SIZE as f32;
+                Some(GROUND_Y - first[1] as f32 * texel)
+            }
+            Frame::External { .. } => None,
+        }
+    }
+}
+
 impl SafeArea {
     pub(super) fn reset_motion(&mut self) {
         self.previous = None;
@@ -208,6 +223,30 @@ mod tests {
 
     fn snapshot() -> RenderState {
         CatWorld::new(PhysicsParams::default()).snapshot()
+    }
+
+    #[test]
+    fn head_top_matches_the_rendered_silhouette() {
+        let side = RIG_TEX_SIZE as usize;
+        for action in [CatAction::Idle, CatAction::Meow, CatAction::Sleep] {
+            let mut s = snapshot();
+            s.action = action;
+            s.action_progress = 0.25;
+            let mut rig = ProceduralCatRig::new();
+            let (bytes, frame) = rig.render_scaled(&s, 1.);
+            let top = (0..side)
+                .find(|&row| {
+                    bytes[row * side * 4..(row + 1) * side * 4]
+                        .chunks_exact(4)
+                        .any(|p| p[3] != 0)
+                })
+                .expect("cat drew nothing");
+            let expected = GROUND_Y - top as f32 * RIG_LOGICAL_SIZE / side as f32;
+            let got = frame.head_top().expect("rig frame reports a head top");
+            assert!((got - expected).abs() < 1e-3, "{action:?}: {got} vs {expected}");
+            assert!(got > 80. && got <= GROUND_Y, "{action:?}: {got}");
+        }
+        assert_eq!(Frame::External { width: 10, height: 10 }.head_top(), None);
     }
 
     #[cfg(any(windows, target_os = "macos", test))]

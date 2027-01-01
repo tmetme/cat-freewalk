@@ -14,6 +14,9 @@ use tray_icon::{
 pub enum TrayCommand {
     ToggleCat,
     ToggleRoam,
+    /// Mute/unmute the companion speech bubble. When off the pet behaves
+    /// exactly as it did before the companion existed: no polling, no bubble.
+    ToggleBubble,
     SetDotMode(DotMode),
     SetCoat(CatCoat),
     SetScale(f32),
@@ -62,6 +65,7 @@ impl ScaleChoices {
 struct TrayItems {
     toggle_cat: MenuItem,
     roam_toggle: CheckMenuItem,
+    bubble_toggle: CheckMenuItem,
     loading: MenuItem,
     meow: MenuItem,
     reload: MenuItem,
@@ -90,6 +94,7 @@ impl TrayItems {
         Self {
             toggle_cat: item(),
             roam_toggle: CheckMenuItem::new("", true, roam, None),
+            bubble_toggle: CheckMenuItem::new("", true, true, None),
             loading: item(),
             meow: item(),
             reload: item(),
@@ -118,6 +123,11 @@ impl TrayItems {
             "自由散歩（カーソルを追従しない）",
             "Free Roam (Ignore Cursor)",
         ));
+        self.bubble_toggle.set_text(locale.text(
+            "头顶气泡（对话悄悄话）",
+            "頭上のふきだし（ひとりごと）",
+            "Head Bubble (Companion Chat)",
+        ));
 
         for (coat, item) in &self.coats {
             item.set_text(coat.localized_name(locale));
@@ -144,6 +154,8 @@ impl TrayItems {
             Some(TrayCommand::ToggleCat)
         } else if id == self.roam_toggle.id() {
             Some(TrayCommand::ToggleRoam)
+        } else if id == self.bubble_toggle.id() {
+            Some(TrayCommand::ToggleBubble)
         } else if id == self.loading.id() {
             Some(TrayCommand::Preview(GlobalInput::Loading(true)))
         } else if id == self.meow.id() {
@@ -277,6 +289,7 @@ impl TrayController {
         }
         let _ = self.manager.tools.append_items(&[
             &self.items.roam_toggle,
+            &self.items.bubble_toggle,
             &self.dot_sub,
             &self.language_sub,
             &PredefinedMenuItem::separator(),
@@ -348,6 +361,10 @@ impl TrayController {
             self.roam_badge = enabled;
             self.rebuild_icon();
         }
+    }
+
+    pub fn set_active_bubble(&self, enabled: bool) {
+        self.items.bubble_toggle.set_checked(enabled);
     }
 
     /// 按当前版本与毛色重绘托盘图标与提示。
@@ -692,6 +709,7 @@ mod tests {
         items.scales.select(1.25, Locale::Zh);
         let mut commands = vec![
             (items.toggle_cat.id().clone(), TrayCommand::ToggleCat),
+            (items.bubble_toggle.id().clone(), TrayCommand::ToggleBubble),
             (
                 items.loading.id().clone(),
                 TrayCommand::Preview(GlobalInput::Loading(true)),

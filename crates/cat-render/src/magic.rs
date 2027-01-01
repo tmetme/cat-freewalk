@@ -4,7 +4,7 @@
 //! Everything is drawn into a procedural 8x1 sprite atlas and submitted as one
 //! instanced draw split into a behind-cat and an in-front-of-cat pass, so the
 //! effects are resolution independent and cost a single extra draw call.
-use super::{SpriteUniform, sprite_buffer, sprite_texture, write_sprite};
+use super::{SpriteUniform, sprite_buffer, make_sprite_texture, write_sprite};
 use bytemuck::Zeroable;
 use cat_core::{CatAction, RenderState};
 use glam::{Vec2, vec2};
@@ -518,7 +518,7 @@ impl MagicGpu {
     ) -> Self {
         let buffer = sprite_buffer(device);
         let image = magic_atlas();
-        let (texture, group) = sprite_texture(
+        let (texture, group) = make_sprite_texture(
             device,
             layout,
             &buffer,

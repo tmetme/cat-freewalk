@@ -240,6 +240,18 @@ pub struct CatRenderer<'window> {
     magic: MagicFx,
     magic_gpu: Option<MagicGpu>,
 
+    /// Speech bubble bitmap uploaded from the companion layer. Held in its own
+    /// texture and bind group so the cat's sprite untouched.
+    bubble_tex: wgpu::Texture,
+    bubble_group: wgpu::BindGroup,
+    bubble_buf: wgpu::Buffer,
+    bubble_size: (u32, u32),
+    bubble_sig: u64,
+    /// Top of the cat's silhouette above its ground anchor, in logical points
+    /// at scale 1.0, refreshed from the pixels rendered each frame. Lets the
+    /// speech bubble rest its tail right on the cat's head.
+    head_top: Option<f32>,
+
     dot_buf: wgpu::Buffer,
     dot_bind_group: wgpu::BindGroup,
     ripples: [(wgpu::Buffer, wgpu::BindGroup); 4],
@@ -657,6 +669,28 @@ impl<'window> CatRenderer<'window> {
             )
         });
 
+        // A tiny 1x1 transparent bubble texture so the bind group always exists.
+        // The bubble owns its own uniform buffer: binding it to the cat's
+        // `sprite_buf` would make it draw with the cat's rect and UVs.
+        let bubble_buf = sprite_buffer(&device);
+        let (bubble_tex, bubble_group) = make_sprite_texture(
+            &device,
+            &sprite_bind_group_layout,
+            &bubble_buf,
+            &sprite_sampler_linear,
+            format,
+            (1, 1),
+        );
+        queue.write_texture(
+            bubble_tex.as_image_copy(),
+            &[0u8; 4],
+            wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(4),
+                rows_per_image: Some(1),
+            },
+            wgpu::Extent3d { width: 1, height: 1, depth_or_array_layers: 1 },
+        );
         let renderer = Self {
             surface,
             #[cfg(any(windows, target_os = "macos", test))]
@@ -679,6 +713,12 @@ impl<'window> CatRenderer<'window> {
             trail_gpu: None,
             magic: MagicFx::default(),
             magic_gpu,
+            bubble_tex,
+            bubble_group,
+            bubble_buf,
+            bubble_size: (1, 1),
+            bubble_sig: 0,
+            head_top: None,
             dot_buf,
             dot_bind_group,
             ripples,
@@ -773,6 +813,41 @@ impl<'window> CatRenderer<'window> {
             .write_buffer(&self.screen_buf, 0, bytemuck::bytes_of(&u));
     }
 
+    /// Height of the cat's silhouette top above its ground anchor for the
+    /// most recently rendered frame, in logical points at cat scale 1.0.
+    /// `None` before the first frame or for non-rig skins.
+    pub fn head_top_logical(&self) -> Option<f32> {
+        self.head_top
+    }
+
+    /// Uploads a pre-rasterised speech bubble to the GPU. `pixels` is
+    /// premultiplied RGBA `width x height`. Re-allocates the texture only when
+    /// the size changes; identical bitmaps are skipped.
+    pub fn upload_bubble(&mut self, pixels: &[u8], width: u32, height: u32) {
+        if width == 0 || height == 0 || pixels.len() != (width * height * 4) as usize {
+            return;
+        }
+        let sig = bubble_signature(pixels, width, height);
+        if self.bubble_sig == sig && self.bubble_size == (width, height) {
+            return;
+        }
+        if self.bubble_size != (width, height) {
+            let (tex, group) = make_sprite_texture(
+                &self.device,
+                &self.sprite_bind_group_layout,
+                &self.bubble_buf,
+                &self.sprite_sampler_linear,
+                self.config.format,
+                (width, height),
+            );
+            self.bubble_tex = tex;
+            self.bubble_group = group;
+            self.bubble_size = (width, height);
+        }
+        write_sprite(&self.queue, &self.bubble_tex, pixels);
+        self.bubble_sig = sig;
+    }
+
     /// 渲染一帧（清屏透明 -> 点击涟漪 -> 实时矢量贴纸猫/外部精灵 -> 可选定位圆点）
     pub fn render(
         &mut self,
@@ -821,6 +896,9 @@ impl<'window> CatRenderer<'window> {
                     bounds
                 })
             };
+            // Remember how tall this exact pose turned out so the companion
+            // layer can perch the bubble on the head that is really drawn.
+            self.head_top = bounds.head_top();
             (sprite_u.center_logical, sprite_u.size_logical) =
                 self.safe_area
                     .place(self.viewport_logical(), state, scale, bounds);
@@ -892,6 +970,27 @@ impl<'window> CatRenderer<'window> {
         self.magic.update(state);
         if let Some(gpu) = &mut self.magic_gpu {
             gpu.upload(&self.queue, &self.magic);
+        }
+
+        // Speech bubble: one extra sprite drawn after the cat from its own
+        // texture. `bubble_rect` is in desktop points; the sprite uniform uses
+        // window space, so the desktop view subtracts its own origin.
+        let mut bubble_u = SpriteUniform::zeroed();
+        let mut bubble_draw = false;
+        if let Some(([x, y, w, h], alpha)) = state.bubble
+            && alpha > 0.005
+            && w > 0.
+            && h > 0.
+        {
+            bubble_u.center_logical = [x + w * 0.5, y + h * 0.5];
+            bubble_u.size_logical = [w, h];
+            bubble_u.uv_rect = [0., 0., 1., 1.];
+            bubble_u.opacity = alpha;
+            bubble_draw = true;
+        }
+        if bubble_draw {
+            self.queue
+                .write_buffer(&self.bubble_buf, 0, bytemuck::bytes_of(&bubble_u));
         }
 
         #[cfg(any(windows, target_os = "macos", test))]
@@ -977,12 +1076,39 @@ impl<'window> CatRenderer<'window> {
                     pass.set_pipeline(&self.dot_pipeline);
                     pass.draw(0..4, 0..1);
                 }
+
+                // 4. 头顶气泡：在猫之后绘制，永远盖在猫身上。
+                if let Some(([_, _, w, h], alpha)) = state.bubble
+                    && alpha > 0.005
+                    && w > 0.
+                    && h > 0.
+                {
+                    pass.set_pipeline(&self.sprite_pipeline);
+                    pass.set_bind_group(1, &self.bubble_group, &[]);
+                    pass.draw(0..4, 0..1);
+                }
             }
         }
 
         self.queue.submit(std::iter::once(encoder.finish()));
         frame.present();
     }
+}
+
+
+/// Cheap content fingerprint so an unchanged bubble is not re-uploaded.
+fn bubble_signature(pixels: &[u8], width: u32, height: u32) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    width.hash(&mut h);
+    height.hash(&mut h);
+    // Hash a sample plus the ends; the buffer is small and rarely changes.
+    let step = (pixels.len() / 512).max(1);
+    for b in pixels.iter().step_by(step) {
+        b.hash(&mut h);
+    }
+    pixels.len().hash(&mut h);
+    h.finish()
 }
 
 fn sprite_buffer(device: &wgpu::Device) -> wgpu::Buffer {
@@ -994,7 +1120,7 @@ fn sprite_buffer(device: &wgpu::Device) -> wgpu::Buffer {
     })
 }
 
-fn sprite_texture(
+fn make_sprite_texture(
     device: &wgpu::Device,
     layout: &wgpu::BindGroupLayout,
     buffer: &wgpu::Buffer,
@@ -1068,7 +1194,7 @@ fn create_skin_resources(
     skin: SkinSource,
 ) -> (wgpu::Texture, wgpu::BindGroup, RenderSkin) {
     let rig = || {
-        sprite_texture(
+        make_sprite_texture(
             device,
             layout,
             sprite_buf,
@@ -1093,7 +1219,7 @@ fn create_skin_resources(
         }
         SkinSource::Cel(model) => (rig(), RenderSkin::Cel(Box::new(CelRig::new(*model)))),
         SkinSource::ExternalSprite(atlas) => {
-            let sprite = sprite_texture(
+            let sprite = make_sprite_texture(
                 device,
                 layout,
                 sprite_buf,

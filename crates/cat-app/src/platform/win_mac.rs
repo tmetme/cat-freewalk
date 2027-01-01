@@ -13,6 +13,8 @@ use winit::{
     window::{Window, WindowAttributes, WindowId, WindowLevel},
 };
 
+use crate::bubble::{self, BubbleFont, Rendered};
+use crate::companion::{self, Companion};
 use crate::config::{AppConfig, activate_skin};
 use crate::tray::{TrayCommand, TrayController};
 
@@ -112,6 +114,23 @@ struct WinMacApp {
 
     #[cfg(target_os = "macos")]
     _mac_monitor: Option<macos_native::GlobalMouseMonitor>,
+
+    /// Companion bridge reader + speech bubble state. Purely additive to the
+    /// existing pet loop; when disabled the pet behaves exactly as before.
+    companion: Companion,
+    bubble_font: Option<BubbleFont>,
+    /// Cached bubble bitmap for the current reply, in physical pixels.
+    bubble_image: Option<Rendered>,
+    /// Screen size in logical points, for clamping the bubble inside it.
+    desktop_logical: (f32, f32),
+    /// Offset between desktop coordinates and the cat's walking coordinates,
+    /// on multi-monitor setups where the union origin is not (0, 0).
+    #[cfg(target_os = "macos")]
+    desktop_origin: (f32, f32),
+    last_bubble_tick: Instant,
+    /// Smoothed height of the cat's silhouette top above its ground anchor
+    /// (logical points at scale 1.0); the bubble's tail perches on it.
+    bubble_head: f32,
 }
 
 impl WinMacApp {
@@ -146,6 +165,14 @@ impl WinMacApp {
             last_windows: Vec::new(),
             #[cfg(target_os = "macos")]
             _mac_monitor: None,
+            companion: Companion::new(),
+            bubble_font: BubbleFont::load(),
+            bubble_image: None,
+            desktop_logical: (1440., 900.),
+            #[cfg(target_os = "macos")]
+            desktop_origin: (0., 0.),
+            last_bubble_tick: Instant::now(),
+            bubble_head: companion::FALLBACK_HEAD_TOP,
         }
     }
 
@@ -236,6 +263,28 @@ impl WinMacApp {
                         )
                     );
                 }
+                TrayCommand::ToggleBubble => {
+                    let enabled = !self.companion.enabled;
+                    self.companion.set_enabled(enabled);
+                    if !enabled {
+                        // Drop whatever is on screen immediately: turning it
+                        // off should be instant, not a fade-out.
+                        self.companion.active = None;
+                        self.bubble_image = None;
+                    }
+                    if let Some(tray) = self.tray.as_ref() {
+                        tray.set_active_bubble(enabled);
+                    }
+                    info!(
+                        enabled,
+                        "{}",
+                        tr!(
+                            "切换头顶气泡",
+                            "頭上のふきだしを切り替えました",
+                            "Toggled the head bubble"
+                        )
+                    );
+                }
                 TrayCommand::SetDotMode(mode) => {
                     self.world.dot_mode = mode;
                     if let Some(tray) = self.tray.as_ref() {
@@ -293,7 +342,39 @@ impl WinMacApp {
         }
         self.world.step(dt);
 
-        let snap = self.world.snapshot();
+        // Companion: pull any new cat-language reply, drive one existing
+        // pet action, and keep the bubble timer running. Entirely additive:
+        // with no bridge folder this is a cheap stat plus a no-op.
+        self.pump_companion(now);
+        let mut snap = self.world.snapshot();
+        // Attach the bubble rectangle + fade so the renderer composites it on
+        // top of the cat. Coordinates are the same desktop space as cat_pos.
+        snap.bubble = self.companion.active.as_ref().and_then(|b| {
+            if !self.world.show_cat {
+                return None;
+            }
+            let image = self.bubble_image.as_ref()?;
+            let scale = self.scale_factor.max(0.5);
+            let w = image.width as f32 / scale;
+            let h = image.height as f32 / scale;
+            #[cfg(target_os = "macos")]
+            let desktop_pos = (
+                snap.cat_pos.0 + self.desktop_origin.0,
+                snap.cat_pos.1 + self.desktop_origin.1,
+            );
+            #[cfg(not(target_os = "macos"))]
+            let desktop_pos = snap.cat_pos;
+            let rect = companion::bubble_rect(
+                desktop_pos,
+                self.world.params.cat_scale,
+                self.bubble_head,
+                w,
+                h,
+                self.desktop_logical,
+            );
+            let alpha = b.alpha(companion::FADE);
+            (alpha > 0.005).then_some((rect, alpha))
+        });
         // CC_LOG_POS=1 逐秒记录猫咪坐标与动作，便于排错与验证自由溜达。
         if pos_log_enabled() {
             let secs = uptime_secs();
@@ -328,6 +409,9 @@ impl WinMacApp {
             fx_active,
         );
         if let Some(renderer) = self.renderer.as_mut() {
+            if let Some(image) = self.bubble_image.as_ref() {
+                renderer.upload_bubble(&image.pixels, image.width, image.height);
+            }
             match renderer.render(&snap, &self.dot_style, self.world.params.cat_scale) {
                 Ok(()) => {}
                 Err(wgpu::SurfaceError::Lost | wgpu::SurfaceError::Outdated) => {
@@ -342,6 +426,62 @@ impl WinMacApp {
                     ))
                 }
             }
+        }
+    }
+
+    /// Polls the companion bridge, rasterises a fresh reply once, and pushes
+    /// its intent into the pet as an existing `GlobalInput`.
+    fn pump_companion(&mut self, now: Instant) {
+        let elapsed = now.saturating_duration_since(self.last_bubble_tick);
+        self.last_bubble_tick = now;
+        // Adopt the logical desktop size so the bubble can be clamped inside
+        // the visible desktop. On macOS `layout` already carries the true
+        // union of all displays; fall back to the primary window otherwise.
+        if let Some(layout) = self.layout.as_ref() {
+            self.desktop_logical = layout.size;
+        } else if let Some(window) = self.window.as_ref() {
+            let size = window.inner_size();
+            let scale = self.scale_factor.max(0.5);
+            self.desktop_logical = (
+                size.width as f32 / scale,
+                size.height as f32 / scale,
+            );
+        }
+        // Follow the silhouette top of the last rendered frame so the tail
+        // rests on the head whatever pose the cat is in (idle, meow, stretch).
+        let target = self
+            .renderer
+            .as_ref()
+            .and_then(|r| r.head_top_logical())
+            .unwrap_or(companion::FALLBACK_HEAD_TOP);
+        self.bubble_head = companion::approach(self.bubble_head, target, elapsed, 12.);
+        for input in self.companion.poll() {
+            self.world.push_input(input);
+        }
+        if self.companion.rasterize_needed {
+            self.companion.rasterize_needed = false;
+            if let (Some(font), Some(bubble)) = (self.bubble_font.as_ref(), self.companion.active.as_ref())
+            {
+                let scale = self.scale_factor.max(0.5);
+                let image = bubble::render(font, &bubble.text, scale, 260.);
+                info!(
+                    text = %bubble.text,
+                    width = image.width,
+                    height = image.height,
+                    scale,
+                    "{}",
+                    tr!(
+                        "头顶气泡已生成",
+                        "頭上のふきだしを描画しました",
+                        "Rendered the head bubble",
+                    )
+                );
+                self.bubble_image = Some(image);
+            }
+        }
+        if !self.companion.tick(elapsed) {
+            // Bubble just expired: drop the cached bitmap so nothing is drawn.
+            self.bubble_image = None;
         }
     }
 
@@ -471,6 +611,8 @@ impl WinMacApp {
                 macos_native::show_overlay(&window);
             }
             self.world.set_bounds(layout.size.0, layout.size.1);
+            self.desktop_logical = layout.size;
+            self.desktop_origin = (layout.origin[0], layout.origin[1]);
             // A new coordinate origin is possible on hot-plug, e.g. when
             // removing the leftmost display. Old coordinates then refer to
             // a different part of the desktop, including any old footprints.

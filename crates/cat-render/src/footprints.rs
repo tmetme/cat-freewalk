@@ -1,7 +1,7 @@
 //! World-space footprints. Both backends use the same cached drawing and
 //! sample the model's planted foot *after* the safe-area correction.
 use super::rig::{GROUND_Y, RIG_LOGICAL_SIZE};
-use super::{SpriteUniform, sprite_buffer, sprite_texture, write_sprite};
+use super::{SpriteUniform, sprite_buffer, make_sprite_texture, write_sprite};
 use bytemuck::Zeroable;
 use cat_core::{CatAction, RenderState};
 use glam::{Vec2, vec2};
@@ -270,7 +270,7 @@ impl TrailGpu {
     ) -> Self {
         let buffer = sprite_buffer(device);
         let image = trail_sheet();
-        let (texture, group) = sprite_texture(
+        let (texture, group) = make_sprite_texture(
             device,
             layout,
             &buffer,

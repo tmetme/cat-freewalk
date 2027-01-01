@@ -54,6 +54,14 @@ impl DisplayView {
         if !state.has_cursor {
             return false;
         }
+        if let Some(([x, y, w, h], alpha)) = state.bubble
+            && alpha > 0.005
+            && w > 0.
+            && h > 0.
+            && self.overlaps([x + w * 0.5, y + h * 0.5], [w * 0.5, h * 0.5])
+        {
+            return true;
+        }
         if let Some((min, max)) = magic_bounds
             && self.overlaps(
                 [(min[0] + max[0]) * 0.5, (min[1] + max[1]) * 0.5],

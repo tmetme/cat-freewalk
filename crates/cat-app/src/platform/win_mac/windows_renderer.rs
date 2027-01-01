@@ -70,6 +70,15 @@ impl WindowsRenderer {
         }
     }
 
+    /// Height of the cat's silhouette top above its ground anchor for the
+    /// last rendered frame, in logical points at scale 1.0.
+    pub(super) fn head_top_logical(&self) -> Option<f32> {
+        match self {
+            Self::Gpu(gpu) => gpu.head_top_logical(),
+            Self::Layered { .. } => None,
+        }
+    }
+
     fn present_transparent_frame(&self) -> Result<(), SurfaceError> {
         match self {
             Self::Gpu(gpu) => gpu.present_transparent_frame(),

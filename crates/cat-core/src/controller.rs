@@ -211,6 +211,10 @@ pub struct CatWorld {
     /// When video and music play at once, the pet alternates its gaze rather
     /// than locking onto one of them forever.
     alternate_to: Option<WindowKind>,
+    /// Speech bubble rect + opacity supplied by the companion layer. The
+    /// behaviour core never creates one; it only forwards it to the renderer
+    /// so the painting stays in the render crate.
+    pub bubble: Option<crate::BubbleRect>,
 }
 
 impl CatWorld {
@@ -258,6 +262,7 @@ impl CatWorld {
             work_areas: Vec::new(),
             mouse_react_at: -10.,
             alternate_to: None,
+            bubble: None,
         }
     }
 
@@ -2600,6 +2605,7 @@ impl CatWorld {
             coat: self.coat,
             typing: self.typing_alpha,
             type_beat: self.type_beat,
+            bubble: self.bubble,
         }
     }
 }

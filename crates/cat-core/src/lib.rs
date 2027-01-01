@@ -100,6 +100,10 @@ impl PreviewClip {
     }
 }
 
+/// Logical rect `[x, y, w, h]` in desktop points plus opacity the renderer
+/// should composite the pet's speech bubble at. `None` when no bubble is up.
+pub type BubbleRect = ([f32; 4], f32);
+
 /// 交给渲染层的每帧完整姿态与物理状态快照
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct RenderState {
@@ -178,6 +182,8 @@ pub struct RenderState {
     pub typing: f32,
     /// 按键累计节拍，用于双爪交替敲字与键帽高亮
     pub type_beat: f32,
+    /// 头顶气泡的绘制矩形（逻辑坐标）与不透明度；无气泡时为空
+    pub bubble: Option<BubbleRect>,
 }
 
 #[cfg(test)]

@@ -799,6 +799,7 @@ pub fn run(mut config: AppConfig, mut config_path: Option<PathBuf>) -> Result<()
                     world.set_scale(active);
                     tray.set_active_scale(active);
                 }
+                TrayCommand::ToggleBubble => {}
                 TrayCommand::SetDotMode(mode) => {
                     world.dot_mode = mode;
                     tray.set_active_dot_mode(mode);
