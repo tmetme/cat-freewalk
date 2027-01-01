@@ -22,12 +22,26 @@ macOS 上首次运行需授予辅助功能权限（用于全局输入监听）�
 - 从对话框让猫开口（WorkBuddy 自身即大脑，免本地模型与密钥）：
 
 ```bash
-python3 companion/say.py "主人，我在呢喵～"          # 自动推断 intent 并推入头顶气泡
+python3 companion/context.py --heard "今天好累啊"   # 回复前看：关系阶段 + 记忆 + 最近对话 + 字数/语气
+python3 companion/say.py "主人，我在呢喵～" --heard "在吗"  # 推气泡并记一轮对话（含每日加成）
 python3 companion/say.py "晚安喵" --intent sleepy    # 指定动作
-python3 companion/run.py --self-test                # 校验入口可替换
+python3 companion/bond.py                            # 当前关系阶段与亲密度进度
+python3 companion/memory.py add "主人喜欢喝冰美式" --kind preference --tags 咖啡
+python3 companion/memory.py recall "好累"            # 按相关度召回记忆
+python3 companion/care.py                            # 现在适合主动开口吗（时机/原因/建议）
+python3 companion/care.py --sent --kind miss         # 记录刚发过主动关心（进入冷却）
+python3 companion/run.py --self-test                 # 校验入口可替换
+python3 -m unittest discover -s companion -p "test_*.py"   # 灵魂层测试
 ```
 
-- 已配好用户级 Skill `cc-pet-dialog`：在这个对话框直接对猫说话时，自动以猫咪口吻回一句并调用 `companion/say.py` 推气泡。
+- **灵魂与记忆（纯标准库、与入口无关）**：
+  - `companion/persona/SOUL.md`：小黑猫的灵魂卡——底色（温和·黏人·带点小傲娇）、说话方式、猫的智慧、各关系阶段的语气、记忆习惯与示例。
+  - `companion/bond.py`：由 `state.json` 的 bond/turns 推出五个关系阶段（初识 0–0.15 / 好奇 0.15–0.6 / 熟络 0.6–1.5 / 亲近 1.5–3.0 / 黏人 3.0–10），每阶段给出气泡字数上限（24/32/44/56/64）、语气提示与主动度；每日初见 +0.04、久别（2–6 天）+0.06、一周以上重逢 +0.08，首次见面 +0.05。
+  - `companion/memory.py`：`memories.jsonl` 长期记忆（fact / preference / event / mood / promise / cat），去重合并、重要度 + 14 天半衰期的词法召回（CJK 双字 + 单字 + 英文词 + 标签），上限 400 条且永不裁剪 `pinned`。
+  - `companion/turns.py`：`turns.jsonl` 对话日志（heard / said / intent / bond_after / stage），用于相处天数、今日次数与「最近聊过」。
+  - `companion/context.py`：把以上合成一份情境简报，回复前读它即可。
+  - `companion/care.py`：主动关心的时机判断——深夜（22:30–00:30，需主动度 ≥ 0.2）、清晨（7:30–11:00 当天还没聊过）、饭点（11:30–13:30 / 17:30–19:30，需熟络以上）、久未见（阈值随亲密度从约 4.6 小时缩到约 1.6 小时）；00:30–07:30 静默，两次主动之间按主动度冷却 2.2–3.8 小时，记录在 `care_state.json`。它只给提示，不直接发气泡。
+- 已配好用户级 Skill `cc-pet-dialog`（仓库副本 `companion/skill/cc-pet-dialog/SKILL.md`）：在这个对话框直接对猫说话时，先读 `context.py` 简报，以猫咪口吻回一句并调用 `companion/say.py --heard` 推气泡，值得记的事用 `companion/memory.py add` 记下；被定时任务唤起时按 `care.py` 的时机提示主动关心。
 - 多猫同屏：`config-fagao.toml` 是白猫「发糕」（已安装皮肤 `nuomi`）的独立配置，`[companion] enabled = false` 让它只溜达、不抢小黑的气泡；工作区根目录 `CC 发糕.app` 双击即可放出第二只，小黑（`CC 自由溜達（工作區新版）.app`）不受影响。
 
 ## 核心行为
@@ -77,7 +91,7 @@ python3 companion/run.py --self-test                # 校验入口可替换
 | `crates/cat-core/src/controller.rs` | 注意力状态机、姿态轮换、窗口事件、鼠标交互、点击转头好奇 |
 | `crates/cat-app/src/platform/win_mac/macos_windows.rs` | CoreGraphics 窗口枚举、过滤、窗口 diff 事件 |
 | `crates/cat-app/src/bridge.rs` / `companion.rs` / `bubble.rs` | 本地桥轮询、气泡生命周期与意图映射、CJK 气泡栅格化 |
-| `companion/` | 可替换对话入口（adapter）、契约、文件桥、`say.py` 宠物发言 CLI |
+| `companion/` | 可替换对话入口（adapter）、契约、文件桥、`say.py` 宠物发言 CLI；灵魂与记忆层（`persona/SOUL.md`、`bond.py`、`memory.py`、`turns.py`、`context.py`、`care.py`） |
 
 测试：`cargo test --workspace`（`cat-core` 137 项、全工作区 299 项通过）。
 
