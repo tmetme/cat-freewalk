@@ -123,10 +123,6 @@ struct WinMacApp {
     bubble_image: Option<Rendered>,
     /// Screen size in logical points, for clamping the bubble inside it.
     desktop_logical: (f32, f32),
-    /// Offset between desktop coordinates and the cat's walking coordinates,
-    /// on multi-monitor setups where the union origin is not (0, 0).
-    #[cfg(target_os = "macos")]
-    desktop_origin: (f32, f32),
     last_bubble_tick: Instant,
     /// Smoothed height of the cat's silhouette top above its ground anchor
     /// (logical points at scale 1.0); the bubble's tail perches on it.
@@ -170,7 +166,6 @@ impl WinMacApp {
             bubble_image: None,
             desktop_logical: (1440., 900.),
             #[cfg(target_os = "macos")]
-            desktop_origin: (0., 0.),
             last_bubble_tick: Instant::now(),
             bubble_head: companion::FALLBACK_HEAD_TOP,
         }
@@ -357,15 +352,11 @@ impl WinMacApp {
             let scale = self.scale_factor.max(0.5);
             let w = image.width as f32 / scale;
             let h = image.height as f32 / scale;
-            #[cfg(target_os = "macos")]
-            let desktop_pos = (
-                snap.cat_pos.0 + self.desktop_origin.0,
-                snap.cat_pos.1 + self.desktop_origin.1,
-            );
-            #[cfg(not(target_os = "macos"))]
-            let desktop_pos = snap.cat_pos;
+            // `cat_pos` already lives in the desktop's union-local points
+            // (world bounds are the layout size), the same space the cat
+            // sprite is drawn in. Do not add the layout origin again.
             let rect = companion::bubble_rect(
-                desktop_pos,
+                snap.cat_pos,
                 self.world.params.cat_scale,
                 self.bubble_head,
                 w,
@@ -612,7 +603,6 @@ impl WinMacApp {
             }
             self.world.set_bounds(layout.size.0, layout.size.1);
             self.desktop_logical = layout.size;
-            self.desktop_origin = (layout.origin[0], layout.origin[1]);
             // A new coordinate origin is possible on hot-plug, e.g. when
             // removing the leftmost display. Old coordinates then refer to
             // a different part of the desktop, including any old footprints.
