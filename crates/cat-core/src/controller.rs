@@ -459,6 +459,62 @@ impl CatWorld {
         }
     }
 
+    /// Next waypoint while patrolling the outer perimeter of a crowded desk.
+    /// Walk a fixed arc along the border ring from the current position in a
+    /// stable direction, wrapping around corners, instead of jumping to a
+    /// random point across the middle of the screen.
+    fn perimeter_step(&mut self, areas: &[[f32; 4]], band: f32) -> Point {
+        let area = areas
+            .iter()
+            .copied()
+            .max_by(|a, b| (a[2] * a[3]).total_cmp(&(b[2] * b[3])))
+            .unwrap_or([0., 0., 1440., 900.]);
+        let [x0, y0, w, h] = area;
+        let inset = band.min(w * 0.35).min(h * 0.35);
+        let (left, right, top, bottom) = (x0 + inset, x0 + w - inset, y0 + inset, y0 + h - inset);
+        let rw = (right - left).max(1.);
+        let rh = (bottom - top).max(1.);
+        let ring = 2. * (rw + rh);
+        // Project the pet onto the border ring, parametrised clockwise from
+        // the top-left corner, then advance by one walking leg.
+        let p = self.motion.pos;
+        let px = p.0.clamp(left, right);
+        let py = p.1.clamp(top, bottom);
+        let dist = [
+            (px - left).abs(),     // top edge
+            (right - px).abs(),    // right edge
+            (py - top).abs(),      // left edge
+            (bottom - py).abs(),   // bottom edge
+        ];
+        let nearest = dist
+            .iter()
+            .enumerate()
+            .min_by(|a, b| a.1.total_cmp(b.1))
+            .map_or(0, |(i, _)| i);
+        let s = match nearest {
+            0 => px - left,
+            1 => rw + (py - top),
+            2 => ring - (bottom - py),
+            _ => rw + rh + (right - px),
+        };
+        let leg = self.roam_state.between(220., 420.);
+        // Rarely reverse direction so the patrol does not get stuck on one edge.
+        if self.roam_state.next_f32() < 0.08 {
+            self.roam_state.perimeter_dir = -self.roam_state.perimeter_dir;
+        }
+        let s = (s + self.roam_state.perimeter_dir * leg).rem_euclid(ring);
+        let (x, y) = if s < rw {
+            (left + s, top)
+        } else if s < rw + rh {
+            (right, top + (s - rw))
+        } else if s < 2. * rw + rh {
+            (right - (s - rw - rh), bottom)
+        } else {
+            (left, bottom - (s - 2. * rw - rh))
+        };
+        Point(x, y)
+    }
+
     /// Nudge a point out of every window and back onto a visible screen.
     fn clear_of_obstacles(&self, mut p: Point, areas: &[[f32; 4]]) -> Point {
         for _ in 0..4 {
@@ -694,7 +750,11 @@ impl CatWorld {
         let long_trip = self.roam_state.next_f32() < 0.15;
         let mut goal = None;
         for _ in 0..8 {
-            let candidate = if long_trip {
+            // On a crowded desk, circle the outer perimeter instead of
+            // wandering through the middle of overlapping windows.
+            let candidate = if self.crowded {
+                self.perimeter_step(&areas, 170. * scale)
+            } else if long_trip {
                 // Cross the desk: pick a screen weighted by its area and
                 // sample uniformly inside it, hopping displays when set up.
                 self.sample_in_areas(&areas)
@@ -721,7 +781,7 @@ impl CatWorld {
         // way between windows.
         let goal = goal.unwrap_or_else(|| {
             if self.crowded {
-                return self.sample_perimeter(&areas, 170. * scale);
+                return self.perimeter_step(&areas, 170. * scale);
             }
             let mut open = None;
             for _ in 0..12 {
@@ -879,7 +939,10 @@ impl CatWorld {
         let bounds = self.motion.bounds.unwrap_or(Point(1440., 900.));
         let margin = self.roam.margin.min((bounds.0 * 0.35).min(bounds.1 * 0.35));
         let areas = self.roam_areas(bounds, margin);
-        let out = self.clear_of_obstacles(window.push_out(self.motion.pos, 36.), &areas);
+        // Step well clear of the window edge: the arrival threshold (24px)
+        // plus the spring's easing mean a 36px goal can stop just outside the
+        // border, so leave a wider margin to fully get out from underneath.
+        let out = self.clear_of_obstacles(window.push_out(self.motion.pos, 60.), &areas);
         if (out - self.motion.pos).len() < 2. {
             return;
         }

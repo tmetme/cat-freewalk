@@ -133,6 +133,9 @@ pub(crate) struct RoamState {
     /// Deadline for an in-progress squeeze escape; after it the pet resumes
     /// its normal pause/attention cycle even if a window still overlaps.
     pub squeeze_until: f64,
+    /// Direction (+1 / -1) the pet is patrolling the outer perimeter on a
+    /// crowded desk, kept stable so it circles instead of oscillating.
+    pub perimeter_dir: f32,
     seed: u64,
 }
 
@@ -151,6 +154,7 @@ impl Default for RoamState {
             pace: RoamPace::Stroll,
             pace_until: 0.,
             squeeze_until: 0.,
+            perimeter_dir: 1.,
             seed: 0x9E37_79B9_7F4A_7C15,
         }
     }

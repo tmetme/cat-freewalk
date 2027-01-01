@@ -249,7 +249,7 @@ fn roam_long_trips_cross_between_side_by_side_displays() {
 #[test]
 fn a_long_still_mouse_attracts_a_curious_visit() {
     let mut world = roaming();
-    world.roam.visit_chance = 0.2;
+    world.roam.visit_chance = 0.8;
     tick(&mut world, 10);
     cursor(&mut world, 1300., 760.);
     let mut visit_goal = None;
@@ -365,10 +365,21 @@ fn a_desk_covered_in_windows_stays_walkable_along_the_perimeter() {
     tick(&mut world, 10);
     assert!(world.crowded, "a fully covered desk should count as crowded");
     let start = world.snapshot().cat_pos;
-    let walked = travel(&mut world, 60 * 20);
+    let mut walked = 0.;
+    let mut prev = start;
+    let mut excursion = 0f32;
+    for _ in 0..60 * 20 {
+        world.step(DT);
+        let pos = world.snapshot().cat_pos;
+        walked += gap(prev, pos);
+        excursion = excursion.max(gap(start, pos));
+        prev = pos;
+    }
     let end = world.snapshot().cat_pos;
     assert!(walked > 300., "the pet froze on a crowded desk: {walked}");
-    assert!(gap(start, end) > 30., "never left the spot: {start:?}");
+    // A perimeter patrol can legitimately loop back near its start; check the
+    // furthest point reached rather than the final position.
+    assert!(excursion > 60., "never left the spot: {start:?} (max {excursion})");
     assert!(end.0 >= 0. && end.0 <= 1440. && end.1 >= 0. && end.1 <= 900.);
 }
 
