@@ -1,0 +1,7 @@
+# Only this line changes when the voice/text entry point changes.
+# Registered adapters: workbuddy_dialog (current), template (example).
+input_adapter = "workbuddy_dialog"
+
+[bridge]
+# Defaults to ~/.workbuddy-ai/cat-freewalk; override to isolate instances.
+# root = "/path/to/bridge"
