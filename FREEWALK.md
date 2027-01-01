@@ -13,6 +13,22 @@ cp config.example.toml config.toml
 
 macOS 上首次运行需授予辅助功能权限（用于全局输入监听）。运行日志可加 `CC_LOG_POS=1 CC_LOG_WINDOWS=1` 查看位置与窗口感知。
 
+## 对话入口（WorkBuddy 对话框 = 宠物的对话框）
+
+把 **WorkBuddy 固定对话框**当作这只自由溜达黑猫的对话窗口：用户在这里说话，猫不发声，只以头顶文字气泡回一句短话（沿用既有 `CatAction`，外观与骨骼零改动）。入口与核心解耦（端口—适配器），未来换唤醒词 / 本地 ASR / 快捷键只需改 `companion/settings.toml` 的 `input_adapter` 或新增 adapter，宠物端一行不改。
+
+- 契约：`companion/contract.py`（`Utterance` / `Reply`，`Intent` 仅映射到既有动作）、`companion/bridge.py`（`~/.workbuddy-ai/cat-freewalk/{inbox,outbox}.jsonl`、`state.json` 记录 bond/turns，单调 seq + 原子写）。
+- 宠物端：`crates/cat-app/src/bridge.rs` 轮询 `outbox.jsonl` → `companion.rs` 维持气泡 5.2s + 0.7s 淡出、intent→`GlobalInput`、头顶位置随实测剪影高度平滑跟随 → `bubble.rs`（fontdue CJK 栅格化，64 字上限、避头尾标点、按字形基线排版）→ `cat-render` 独立气泡纹理通道。托盘有「头顶气泡」开关；`CC_LOG_BUBBLE=1` 可打印每帧气泡坐标。
+- 从对话框让猫开口（WorkBuddy 自身即大脑，免本地模型与密钥）：
+
+```bash
+python3 companion/say.py "主人，我在呢喵～"          # 自动推断 intent 并推入头顶气泡
+python3 companion/say.py "晚安喵" --intent sleepy    # 指定动作
+python3 companion/run.py --self-test                # 校验入口可替换
+```
+
+- 已配好用户级 Skill `cc-pet-dialog`：在这个对话框直接对猫说话时，自动以猫咪口吻回一句并调用 `companion/say.py` 推气泡。
+
 ## 核心行为
 
 ### 底层通用规则
@@ -59,6 +75,8 @@ macOS 上首次运行需授予辅助功能权限（用于全局输入监听）�
 | `crates/cat-core/src/roam.rs` | 漫游设置、随机状态、步速上限 |
 | `crates/cat-core/src/controller.rs` | 注意力状态机、姿态轮换、窗口事件、鼠标交互、点击转头好奇 |
 | `crates/cat-app/src/platform/win_mac/macos_windows.rs` | CoreGraphics 窗口枚举、过滤、窗口 diff 事件 |
+| `crates/cat-app/src/bridge.rs` / `companion.rs` / `bubble.rs` | 本地桥轮询、气泡生命周期与意图映射、CJK 气泡栅格化 |
+| `companion/` | 可替换对话入口（adapter）、契约、文件桥、`say.py` 宠物发言 CLI |
 
 测试：`cargo test --workspace`（`cat-core` 137 项、全工作区 299 项通过）。
 

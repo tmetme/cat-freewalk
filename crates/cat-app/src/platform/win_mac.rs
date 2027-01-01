@@ -44,6 +44,13 @@ fn pos_log_enabled() -> bool {
     *ENABLED.get_or_init(|| std::env::var_os("CC_LOG_POS").is_some())
 }
 
+/// CC_LOG_BUBBLE=1 logs each frame's bubble rectangle and the cat position it
+/// is anchored to, which makes multi-display placement issues easy to spot.
+fn bubble_log_enabled() -> bool {
+    static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ENABLED.get_or_init(|| std::env::var_os("CC_LOG_BUBBLE").is_some())
+}
+
 /// CC_LOG_POS 逐秒节拍使用的运行时长基准。
 fn uptime_secs() -> u64 {
     static START: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
@@ -364,6 +371,16 @@ impl WinMacApp {
                 self.desktop_logical,
             );
             let alpha = b.alpha(companion::FADE);
+            if bubble_log_enabled() {
+                info!(
+                    cat_pos = ?snap.cat_pos,
+                    desktop = ?self.desktop_logical,
+                    head = self.bubble_head,
+                    rect = ?rect,
+                    alpha,
+                    "bubble placement"
+                );
+            }
             (alpha > 0.005).then_some((rect, alpha))
         });
         // CC_LOG_POS=1 逐秒记录猫咪坐标与动作，便于排错与验证自由溜达。
