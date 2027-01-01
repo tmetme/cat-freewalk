@@ -1,0 +1,18 @@
+[Unit]
+Description=Cloudflare Tunnel for cc.neko-tail.wang
+After=cat-cursor-site.service
+Wants=cat-cursor-site.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/cloudflared --no-autoupdate tunnel --config %h/.config/cat-cursor-workshop/tunnel.yml --loglevel fatal run
+Restart=always
+RestartSec=10
+UMask=0077
+NoNewPrivileges=yes
+LimitCORE=0
+MemoryMax=256M
+
+[Install]
+WantedBy=default.target

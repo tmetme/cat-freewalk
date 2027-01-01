@@ -1,0 +1,200 @@
+:root {
+  color-scheme: light;
+  --ink:#182e44;
+  --text:#485f70;
+  --paper:#faf9f4;
+  --line:#e4dfd6;
+  --leaf:#095a59;
+  --gold:#fabc55;
+  --mint:#def1e6;
+  background:var(--paper);
+  color:var(--ink);
+  font:16px/1.6 system-ui,sans-serif;
+}
+* { box-sizing:border-box }
+body { width:min(1100px,89%); margin:auto }
+a { color:inherit; text-decoration:none; font-weight:600 }
+a:focus-visible { outline:3px solid var(--leaf); outline-offset:5px }
+a:hover { text-decoration:underline }
+p,h1,h2 { margin:0 }
+header,nav,.wordmark,.actions,.button,.moves,.workshop strong,footer { display:flex; align-items:center }
+header { justify-content:space-between; padding:26px 0; border-bottom:1px solid var(--line) }
+.wordmark { gap:12px; letter-spacing:-.035em; font-size:21px; font-weight:800 }
+.wordmark img { image-rendering:pixelated }
+.wordmark:hover,.button:hover,.workshop:hover { text-decoration:none }
+
+nav { gap:24px; font-size:14px; color:var(--text) }
+nav a { padding:6px 0 }
+nav [aria-current] { box-shadow:inset 0 -2px var(--leaf); color:var(--leaf) }
+.hero {
+  display:grid;
+  grid-template-columns:47% 53%;
+  align-items:center;
+  padding:clamp(45px,6vh,100px) 0 clamp(55px,7vh,118px);
+}
+h1 { font-size:clamp(46px,5.45vw,70px); font-weight:850; line-height:1.19; letter-spacing:-.04em }
+:lang(en) h1 { letter-spacing:-.022em; font-weight:800 }
+:lang(ja) h1 { font-size:clamp(37px,5vw,63px) }
+h1 em { position:relative; font-style:normal; color:var(--leaf) }
+h1 em::after {
+  content:"";
+  position:absolute;
+  left:2%;
+  bottom:-.035em;
+  width:87%;
+  height:.12em;
+  background:var(--gold);
+  border-radius:65% 25% 62% 35%;
+  transform:rotate(-1.25deg);
+  z-index:-1;
+}
+:lang(en) h1 em::after { width:95% }
+p,footer { color:var(--text) }
+.copy p { font-size:18px; line-height:1.8; margin:28px 0 32px; max-width:min(438px,95%); text-wrap:balance }
+.actions { gap:26px }
+.actions svg,.workshop svg { stroke:currentColor; stroke-width:2.1; stroke-linecap:round; stroke-linejoin:round; fill:none }
+.button { background:var(--leaf); color:white; padding:14px 23px; border-radius:15px; gap:10px; font-size:17px; font-weight:680 }
+.button:hover { background:#104a49 }
+.mirror { color:var(--leaf); font-size:15px; white-space:nowrap }
+.mirror span { margin-left:3px }
+small { display:block; margin-top:16px; font-size:14px; color:var(--text) }
+small i { color:#859697; font-weight:800; margin:0 .4em }
+fieldset { position:relative; border:none; padding:0; margin:0; min-width:0 }
+legend, input {
+  position:absolute;
+  width:1px;
+  height:1px;
+  overflow:hidden;
+  clip-path:inset(50%);
+}
+.stage { position:relative; overflow:hidden; pointer-events:none; aspect-ratio:3/2; margin:0 0 14px }
+.scene { display:block; width:100%; height:100% }
+.pet {
+  display:none;
+  position:absolute;
+  left:8%;
+  top:-8%;
+  width:80%;
+  aspect-ratio:1;
+  background-repeat:no-repeat;
+  background-size:1600% var(--rows,100%);
+}
+.moves { justify-content:center; gap:7px }
+.moves label {
+  font-size:14px;
+  font-weight:650;
+  padding:10px 17px;
+  border-radius:30px;
+  cursor:pointer;
+  color:var(--text);
+}
+.moves label:hover { background:#eef2e9 }
+#wave:checked ~ .moves [for=wave],
+#walk:checked ~ .moves [for=walk],
+#rest:checked ~ .moves [for=rest] { background:var(--mint); color:var(--leaf) }
+#wave:focus-visible ~ .moves [for=wave],
+#walk:focus-visible ~ .moves [for=walk],
+#rest:focus-visible ~ .moves [for=rest] { outline:3px solid var(--leaf); outline-offset:3px }
+.pointer { transform:translate(50px,-51px) }
+#wave:checked ~ .stage .wave { display:block; background-image:url("/wave.png?v=galleon2"); --rows:200% }
+#walk:checked ~ .stage .walk { display:block; background-image:url("/walk.png?v=galleon2") }
+#rest:checked ~ .stage .rest {
+  display:block;
+  background-image:url("/rest.png?v=galleon2");
+  --rows:300%;
+  background-position:100% 100%;
+}
+#rest:checked ~ .stage .pointer { opacity:.45 }
+#rest:checked ~ .stage .pointer path:last-child { display:none }
+/* CC renders sixteen frames per row. Each row lasts one column cycle.
+   With reduced motion, keep the greeting, mid-stride or sleeping pose. */
+@keyframes frames { from { background-position-x:0 } to { background-position-x:106.666667% } }
+@keyframes greeting { from { background-position-y:0 } to { background-position-y:200% } }
+@keyframes resting { from { background-position-y:0 } to { background-position-y:150% } }
+@media (prefers-reduced-motion:no-preference) {
+  .wave { animation:frames 1.075s steps(16) 2, greeting 2.15s steps(2) }
+  .walk { animation:frames .91s steps(16) 4 }
+  .rest { animation:frames calc(3.5s / 3) steps(16) 3, resting 3.5s steps(3) }
+}
+.workshop {
+  display:grid;
+  grid-template-columns:minmax(146px,19%) 1fr auto;
+  align-items:center;
+  gap:32px;
+  background:#fff0cd;
+  padding:23px 44px 23px 24px;
+  border-radius:26px;
+}
+.portrait {
+  display:grid;
+  place-items:center;
+  isolation:isolate;
+  margin:auto;
+  width:min(95%,165px);
+  aspect-ratio:1.32;
+}
+.portrait img, .portrait::before, .portrait::after { grid-area:1/1 }
+.portrait img { width:95%; height:auto; transform:translateX(4%) rotate(6deg) }
+.portrait::before, .portrait::after {
+  content:"";
+  z-index:-1;
+  width:92%;
+  aspect-ratio:1.33;
+  border:4px solid #fff;
+  border-radius:13px;
+  box-shadow:0 2px 6px #8b531625;
+  background:#ffcca7;
+  transform:translateX(-9%) rotate(-9deg);
+}
+.portrait::after { transform:translateX(4%) rotate(7deg); background:#c4e4d7 }
+h2 { font-size:clamp(21px,2vw,26px); line-height:1.4; font-weight:750; letter-spacing:-.04em }
+.workshop p { margin-top:6px; font-size:16px; font-weight:450; text-wrap:pretty }
+.workshop strong { gap:10px; color:var(--leaf); font-size:17px }
+.workshop:hover strong { text-decoration:underline }
+footer { font-size:14px; gap:26px; padding:30px 0 32px }
+footer a:first-child { margin-right:auto }
+@media (max-width:970px) {
+  .hero { grid-template-columns:50% 50% }
+  .copy p { font-size:16px; margin:23px 0 26px }
+  .actions { gap:18px }
+  .button { font-size:16px; padding:13px 17px }
+  .moves label { padding:8px 14px }
+  .workshop { gap:22px; padding:20px 28px 20px 16px }
+  .workshop p { font-size:15px }
+}
+@media (max-width:770px) {
+  body { max-width:560px }
+  header { padding:18px 0 }
+  .wordmark { gap:8px; font-size:18px }
+  nav { gap:14px; font-size:13px }
+  .hero { grid-template-columns:auto; gap:23px; padding:40px 0 }
+  h1 { font-size:clamp(45px,11.9vw,64px) }
+  :lang(ja) h1 { font-size:clamp(34px,10.6vw,57px) }
+  .copy { text-align:center }
+  .copy p { margin:20px auto 22px; text-wrap:balance; max-width:440px }
+  .actions { justify-content:center; gap:22px }
+  .mirror { font-size:14px }
+  small { font-size:13px; margin-top:13px }
+  .stage { margin-bottom:6px }
+  .workshop { grid-template-columns:32% 1fr; gap:8px 12px; padding:20px 18px 20px 9px }
+  .portrait { grid-row:span 2; width:min(91%,168px); margin-left:5% }
+  .workshop strong { font-size:15px }
+  .portrait::before, .portrait::after { border-width:3px; border-radius:9px }
+  .workshop p { font-size:14px }
+  footer { font-size:12px; gap:12px; flex-wrap:wrap; padding:24px 0 }
+}
+@media (max-width:395px) {
+  .wordmark { gap:5px; font-size:16px }
+  nav { font-size:12px; gap:10px }
+  h1 { font-size:11.25vw }
+  .actions { gap:14px }
+  .button { font-size:15px; padding:12px 15px }
+  .moves label { font-size:13px; padding:8px 10px }
+  footer { gap:6px; font-size:11px }
+  .workshop { grid-template-columns:29% 1fr; padding-right:12px; gap:10px }
+}
+@media (max-width:350px) {
+  .wordmark { font-size:14px }
+  nav { gap:8px }
+  .portrait::before, .portrait::after { border-width:2px }
+}

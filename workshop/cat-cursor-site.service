@@ -1,0 +1,19 @@
+[Unit]
+Description=Custom Cursor site and Workshop reverse proxy
+After=cat-cursor-workshop.service
+Wants=cat-cursor-workshop.service
+
+[Service]
+Type=exec
+ExecStartPre=/usr/bin/nginx -t -q -p %h/.local/lib/cat-cursor-workshop/ -c cc.nginx.conf
+ExecStart=/usr/bin/nginx -p %h/.local/lib/cat-cursor-workshop/ -c cc.nginx.conf -g "daemon off;"
+KillSignal=SIGQUIT
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=yes
+LimitCORE=0
+MemoryMax=128M
+
+[Install]
+WantedBy=default.target

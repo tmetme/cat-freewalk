@@ -1,0 +1,16 @@
+/target
+/dist
+config.toml
+config-roam.toml
+config-follow.toml
+/cat-cursor
+!/examples/galleon/config.toml
+!/examples/galleon-cel/config.toml
+*.log
+.DS_Store
+Thumbs.db
+
+__pycache__/
+.venv/
+/workshop/heron.json
+/workshop/tunnel.json

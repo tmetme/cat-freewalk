@@ -1,0 +1,17 @@
+[Unit]
+Description=Custom Cursor workshop
+StartLimitIntervalSec=0
+
+[Service]
+Type=exec
+ExecStart=%h/.local/lib/cat-cursor-workshop/.venv/bin/python -EsB %h/.local/lib/cat-cursor-workshop/server.py --host 127.0.0.1 --port 9462 --config %h/.config/cat-cursor-workshop --data %h/.local/share/cat-cursor-workshop
+Restart=on-failure
+RestartSec=10
+UMask=0077
+NoNewPrivileges=yes
+LimitCORE=0
+TasksMax=20
+MemoryMax=512M
+
+[Install]
+WantedBy=default.target

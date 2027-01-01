@@ -1,0 +1,35 @@
+{
+  "sheet_width": 1344, "sheet_height": 784, "frame_width": 112, "frame_height": 112,
+  "animations": {
+    "idle":         {"row": 0, "frames": 12, "fps": 6},
+    "move_e":       {"row": 1, "frames": 12, "fps": 14},
+    "move_se":      {"row": 1, "frames": 12, "fps": 14},
+    "move_s":       {"row": 1, "frames": 12, "fps": 14},
+    "move_sw":      {"row": 1, "frames": 12, "fps": 14, "flip_x": true},
+    "move_w":       {"row": 1, "frames": 12, "fps": 14, "flip_x": true},
+    "move_nw":      {"row": 1, "frames": 12, "fps": 14, "flip_x": true},
+    "move_n":       {"row": 1, "frames": 12, "fps": 14},
+    "move_ne":      {"row": 1, "frames": 12, "fps": 14},
+    "click_left":   {"row": 2, "frames": 12, "fps": 32, "looping": false},
+    "click_right":  {"row": 3, "frames": 12, "fps": 32, "looping": false},
+    "click_middle": {"row": 5, "frames": 12, "fps": 26, "looping": false},
+    "rest":         {"row": 4, "frames": 12, "fps": 4},
+    "scroll_up":    {"row": 5, "frames": 12, "fps": 24},
+    "scroll_down":  {"row": 5, "frames": 12, "fps": 24, "flip_x": true},
+    "shake":        {"row": 5, "frames": 12, "fps": 18},
+    "probe":        {"row": 6, "frames": 12, "fps": 50, "looping": false},
+    "backstep":     {"row": 6, "frames": 12, "fps": 12},
+    "stretch":      {"row": 6, "frames": 12, "fps": 10}
+  },
+  "behavior": {
+    "initial_mood": "漂浮",
+    "moods": { "兴奋": { "curiosity": 0.86, "pace": 1.15 } },
+    "rules": [
+      { "on": "double_click", "set_mood": "兴奋", "play": [
+        { "clip": "click_left", "seconds": 0.375 },
+        { "clip": "click_middle", "seconds": 0.46 }
+      ] },
+      { "on": "hover", "set_mood": "漂浮" }
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "galleon",
+  "version": "1.0.1",
+  "name": "ガレヲン · 土龙",
+  "mode": "sprite",
+  "scale": 1.0,
+  "movement": { "slow": 46, "brisk": 82, "run": 155, "reverse": 31 },
+  "anchor": [0, 0],
+  "dot": { "mode": "smart", "radius": 3.5, "fill_rgba": [0.94, 0.74, 0.43, 1.0] },
+  "previews": [
+    { "name": "咧嘴笑", "clip": "grin", "seconds": 1.2 },
+    { "name": "扭扭舞", "clip": "dance", "seconds": 1.5 },
+    { "name": "双击连招", "event": "double_click" }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "id": "cc-orbit",
+  "name": "小行星 Orbit",
+  "version": "1.0.0",
+  "mode": "sprite",
+  "movement": { "slow": 85, "brisk": 155, "run": 450, "reverse": 62 },
+  "scale": 1.0,
+  "anchor": [0, 0],
+  "previews": [
+    { "name": "跃动", "event": "click_left" },
+    { "name": "眨眼", "event": "click_right" }
+  ]
+}

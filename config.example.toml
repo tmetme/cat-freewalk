@@ -1,0 +1,105 @@
+# Custom Cursor (CC) 示例配置
+# 复制为 config.toml 并放在工作目录或 ~/.config/cat-cursor/config.toml
+
+[display]
+# "auto" 跟随系统 / システム設定に従う / Use system language
+# "zh-CN" 简体中文 · "ja" 日本語 · "en" English
+language = "auto"
+show_cat = true
+# 移动、点击、退避、皮肤事件与预览使用 fps_limit。关闭动态帧率时始终使用该值。
+fps_limit = 60
+dynamic_fps = true
+idle_fps = 30
+sleep_fps = 15
+
+[dot]
+# 定位圆点模式：
+#   "off"    = 关闭（默认，系统光标未隐藏时最清爽）
+#   "smart"  = 智能淡入（参考 cat-cursor-xi：仅在小猫大幅落后或转圈晕眩时柔和淡入三层定位环）
+#   "always" = 常驻高对比度白芯黑边圆点（适合配合隐藏系统光标使用）
+mode = "off"
+# 定位圆点半径（逻辑像素）
+radius = 4.0
+# 描边宽度（逻辑像素，always 模式生效）
+stroke_width = 1.0
+# 填充色 [R, G, B, A] (0.0 - 1.0)
+fill_rgba = [1.0, 1.0, 1.0, 1.0]
+# 描边色 [R, G, B, A] (0.0 - 1.0)
+stroke_rgba = [0.0, 0.0, 0.0, 1.0]
+
+[cat]
+# 额外的跟随目标偏移（逻辑像素）。默认以光标为落爪目标，身体位置随朝向变化
+offset_x = 0.0
+offset_y = 0.0
+# 缩放倍数，1.0 表示 100%，范围为 0.35 到 3.0。托盘「大小」在此保存内置角色的比例，CC 皮肤的比例按 ID 保存在 [skin_scales] 中。
+scale = 1.0
+# 弹簧刚度与阻尼
+spring_stiffness = 170.0
+spring_damping = 20.5
+# 光标停稳、猫咪追到附近后开始计时。先探脚和慢退，站稳后才会坐下。以下是最早坐下和趴下的时间
+sit_after_secs = 1.0
+idle_sleep_secs = 2.2
+
+[cat.follow]
+# 单位为逻辑像素/秒。0 使用皮肤设定，正数只能进一步限速。
+speed = 0.0
+# false 直接追逐当前位置，仍然遵守转身和移动上限。
+track_path = true
+# 疲劳程度 0–1，0 关闭。
+fatigue = 1.0
+# 希望爪点和脸部让出的空间（逻辑像素），0 保留原有落爪互动。
+keep_distance = 0.0
+# 闲置退避距离倍率 0–3，0 关闭。
+give_way_scale = 1.0
+
+[cat.roam]
+# 自由溜达：true 时小猫不再跟随鼠标，而是在桌面上自主散步。
+# 点击桌面会把小猫招呼过去，拖拽、滚动、摇动鼠标等交互全部保留。
+# 内置行为：三档步速（慢逛/好奇小跑/受惊快步）、窗口感知避障与绕行、
+# 注意力优先级（消息弹窗>视频>鼠标>音乐/游戏>文档>网页>空白）、
+# 视频/文档/购物页/音乐/消息弹窗/游戏/空白页细分观看姿态、
+# 窗口弹出/最小化/关闭/置顶/全屏事件响应、姿态轮换与先转头再转身过渡。
+enabled = true
+# 两次散步之间停留的最短/最长时间（秒）。停留期间会自然坐下、伸懒腰或入睡。
+pause_min = 0.8
+pause_max = 3.2
+# 走向一个路点的最短/最长时间（秒）。
+step_min = 1.4
+step_max = 4.0
+# 路点距离屏幕边缘的最小间距（逻辑像素）。
+margin = 140.0
+# 溜达速度倍率 0.3–2.0。1.0 约等于 150 逻辑像素/秒的悠闲步速，永远不会奔跑。
+speed_scale = 0.72
+# 真实鼠标进入该距离（逻辑像素）时，小猫会看向鼠标；靠近睡觉的小猫会把它吵醒。
+react_radius = 180.0
+# 到站后转入「坐下一会儿 / 打盹」的概率 0–1；其余到站只是短暂停步。
+nap_chance = 0.35
+# 鼠标静止时的「串门」概率（每秒）。鼠标停着不动 8 秒后，小猫可能主动凑过来看一眼。
+# 0.008 约等于安静时平均两分钟一次；设 0 关闭该行为。
+visit_chance = 0.008
+
+[skin]
+# 托盘切换时写入已安装皮肤 ID（如 galleon-cel）或内置预设（如 builtin:black）。
+# 留空时使用下方的 manifest，未填写 manifest 时使用旧版图集或 preset。
+active = ""
+# 制作时可以直接指向相对于本文件的皮肤清单，如 examples/galleon-cel/skin.json。
+manifest = ""
+
+# 内置实时 3D 骨骼矢量皮肤预设（可在托盘菜单实时热切）：
+#   "maine_coon" = 缅因猫（少爷，银灰虎斑，默认）
+#   "black"   = 小黑猫（原版黑猫金眼）
+#   "orange"  = 橘猫条纹（原版橘猫）
+#   "tuxedo"  = 奶牛猫（黑白礼服）
+#   "calico"  = 三花猫
+#   "siamese" = 暹罗猫
+#   "white"   = 白团子（异瞳）
+preset = "maine_coon"
+
+# 性格和事件写在帧配置的 behavior 中。详见 CHARACTER.md 和 examples/galleon/sprite.json。
+# 如需使用外部 PNG 精灵图 + TOML/JSON 帧配置，填写下方路径（留空则使用上方内置矢量皮肤）：
+sprite_png = ""
+sprite_meta = ""
+
+# 每款 CC 皮肤单独保存用户选择的显示大小，缺省使用皮肤作者的设计值。
+[skin_scales]
+# galleon-cel = 0.85

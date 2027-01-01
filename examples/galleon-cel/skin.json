@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "id": "galleon-cel",
+  "version": "1.0.4",
+  "name": "ガレヲン · 土龙 3D",
+  "mode": "cel",
+  "scale": 1.0,
+  "movement": { "slow": 46, "brisk": 82, "run": 155, "reverse": 31 },
+  "anchor": [0, 0],
+  "dot": { "mode": "smart", "radius": 3.5, "fill_rgba": [0.94, 0.74, 0.43, 1.0] },
+  "previews": [
+    {"name": "绕晕了？", "clip": "confused", "seconds": 3.8},
+    {"name": "坐下品茶", "clip": "tea", "seconds": 11.8},
+    {"name": "阿嚏！再喝茶", "clip": "sneeze_tea", "seconds": 11.8},
+    {"name": "打瞌睡", "clip": "doze", "seconds": 4.8},
+    {"name": "踏地拢岛入睡", "clip": "rest", "seconds": 3.5},
+    {"name": "慢慢起身", "clip": "wake", "seconds": 2.3},
+    {"name": "慢慢挥手", "clip": "wave", "seconds": 2.15},
+    {"name": "歪头发呆", "clip": "stare", "seconds": 2.4},
+    {"name": "祝福", "clip": "bless", "seconds": 2.4},
+    {"name": "咧嘴笑", "clip": "grin", "seconds": 1.3},
+    {"name": "扭扭舞", "clip": "dance", "seconds": 1.9},
+    {"name": "拨动浮岛 ↑", "event": "scroll_up"},
+    {"name": "拨动浮岛 ↓", "event": "scroll_down"},
+    {"name": "双击连招", "event": "double_click"}
+  ]
+}

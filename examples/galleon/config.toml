@@ -1,0 +1,4 @@
+[skin]
+manifest = "skin.json"
+sprite_png = "sprite.png"
+sprite_meta = "sprite.json"
