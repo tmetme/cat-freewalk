@@ -21,8 +21,25 @@ pub struct AppConfig {
     pub skin: SkinConfig,
     #[serde(default)]
     pub skin_scales: std::collections::BTreeMap<String, f32>,
+    #[serde(default)]
+    pub companion: CompanionConfig,
     #[serde(skip)]
     pub current: Option<Skin>,
+}
+
+/// Per-instance companion switch. Lets a second pet running beside the main
+/// one stay silent (no speech bubble) while both share the same desktop.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct CompanionConfig {
+    /// Whether this instance polls the bridge and shows speech bubbles.
+    pub enabled: bool,
+}
+
+impl Default for CompanionConfig {
+    fn default() -> Self {
+        Self { enabled: true }
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

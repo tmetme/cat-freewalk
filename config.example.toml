@@ -103,3 +103,7 @@ sprite_meta = ""
 # 每款 CC 皮肤单独保存用户选择的显示大小，缺省使用皮肤作者的设计值。
 [skin_scales]
 # galleon-cel = 0.85
+
+[companion]
+# 头顶气泡对话开关（默认 true）。同屏第二只猫可设 false：只溜达，不读对话桥、不显示气泡。
+enabled = true

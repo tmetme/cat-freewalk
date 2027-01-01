@@ -28,6 +28,7 @@ python3 companion/run.py --self-test                # 校验入口可替换
 ```
 
 - 已配好用户级 Skill `cc-pet-dialog`：在这个对话框直接对猫说话时，自动以猫咪口吻回一句并调用 `companion/say.py` 推气泡。
+- 多猫同屏：`config-fagao.toml` 是白猫「发糕」（已安装皮肤 `nuomi`）的独立配置，`[companion] enabled = false` 让它只溜达、不抢小黑的气泡；工作区根目录 `CC 发糕.app` 双击即可放出第二只，小黑（`CC 自由溜達（工作區新版）.app`）不受影响。
 
 ## 核心行为
 

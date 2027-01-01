@@ -143,6 +143,8 @@ impl WinMacApp {
         world.show_cat = config.display.show_cat;
         world.dot_mode = config.resolved_dot_mode();
         let dot_style = config.to_dot_style();
+        let mut companion = Companion::new();
+        companion.set_enabled(config.companion.enabled);
         Self {
             config,
             config_path,
@@ -168,7 +170,7 @@ impl WinMacApp {
             last_windows: Vec::new(),
             #[cfg(target_os = "macos")]
             _mac_monitor: None,
-            companion: Companion::new(),
+            companion,
             bubble_font: BubbleFont::load(),
             bubble_image: None,
             desktop_logical: (1440., 900.),
@@ -728,6 +730,9 @@ impl ApplicationHandler for WinMacApp {
             self.world.params.cat_scale,
             &self.config,
         ));
+        if let Some(tray) = self.tray.as_ref() {
+            tray.set_active_bubble(self.companion.enabled);
+        }
         self.last_tick = Instant::now();
         info!(
             width = inner.width,
